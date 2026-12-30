@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLACK SKY</string>
+    <string name="brand_title">BLACK SKY</string>
+    <string name="badge_nexo_pro">NEXO PRO</string>
+
+    <string name="action_fb">FB</string>
+    <string name="action_copy_uid">Copy UID</string>
+    <string name="action_cookie">Cookie</string>
+    <string name="action_two_fa">2FA</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_menu">Menu</string>
+    <string name="action_names">Names</string>
+    <string name="action_password">Password</string>
+    <string name="action_get_number">Get Number</string>
+
+    <string name="hint_url">https://example.com</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_forward">Forward</string>
+    <string name="btn_home">Home</string>
+    <string name="btn_reload">Reload</string>
+    <string name="btn_lite">Lite</string>
+
+    <string name="default_home_url">https://m.facebook.com</string>
+
+    <string name="status_ready">• Ready</string>
+    <string name="status_cleared">• Cleared</string>
+
+    <string name="toast_uid_copied">UID copied</string>
+    <string name="toast_cookies_copied">Cookies copied</string>
+    <string name="toast_name_copied">Name copied</string>
+    <string name="toast_password_copied">Password copied</string>
+    <string name="toast_number">Number: %1$s</string>
+    <string name="toast_no_uid">No UID cookie found</string>
+    <string name="toast_no_cookies">No cookies found</string>
+    <string name="toast_enter_secret">Enter a TOTP secret</string>
+    <string name="menu_toggle_lite">Toggle Lite</string>
+    <string name="menu_clear">Clear Session</string>
+    <string name="menu_about">About</string>
+    <string name="totp_secret_hint">TOTP secret (base32)</string>
+    <string name="totp_current_code">Current code: %1$s</string>
+</resources>
