@@ -7,7 +7,7 @@ class ControlGrid(
     private val onAction: (String) -> Unit
 ) {
     init {
-        binding.actionFb.setOnClickListener { onAction("fb") }
+        binding.actionHome.setOnClickListener { onAction("home") }
         binding.actionCopyUid.setOnClickListener { onAction("copy_uid") }
         binding.actionCookie.setOnClickListener { onAction("cookie") }
         binding.actionTwoFa.setOnClickListener { onAction("2fa") }

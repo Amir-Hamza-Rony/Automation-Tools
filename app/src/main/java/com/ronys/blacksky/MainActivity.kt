@@ -125,16 +125,36 @@ class MainActivity : AppCompatActivity() {
 
     private fun onAction(action: String) {
         when (action) {
-            "fb" -> webView.loadUrl(DEFAULT_HOME_URL)
+            "home" -> navigateHome()
             "copy_uid" -> copyUid()
             "cookie" -> copyCookies()
             "2fa" -> showTotpDialog()
             "clear" -> clearSession()
-            "refresh" -> webView.reload()
+            "refresh" -> refreshPage()
             "names" -> copyName()
             "password" -> copyPassword()
             "desktop" -> toggleDesktopMode()
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Home / refresh navigation
+    // ---------------------------------------------------------------------
+
+    private fun navigateHome() {
+        // Close any transient popup/overlay, then load the Facebook home page.
+        webView.evaluateJavascript("try { window.open = null; } catch (e) {} void 0;", null)
+        webView.loadUrl(DEFAULT_HOME_URL)
+    }
+
+    private fun refreshPage() {
+        val currentUrl = webView.url
+        if (currentUrl.isNullOrBlank()) {
+            webView.loadUrl(DEFAULT_HOME_URL)
+        } else {
+            webView.reload()
+        }
+        toast(getString(R.string.toast_reloaded))
     }
 
     // ---------------------------------------------------------------------
@@ -256,8 +276,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyPassword() {
         val custom = prefsStore.getString(PASSWORD_KEY, null)
-        val password = custom?.takeIf { it.isNotBlank() } ?: IdentityGenerator.randomPassword()
-        ClipboardHelper.copy(this, password)
+        if (custom.isNullOrBlank()) {
+            showPasswordCustomDialog()
+            return
+        }
+        ClipboardHelper.copy(this, custom)
         toast(getString(R.string.toast_password_copied))
     }
 

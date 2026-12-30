@@ -7,28 +7,6 @@
     android:orientation="vertical"
     android:background="@color/bg_main">
 
-    <!-- Brand bar: title only -->
-    <LinearLayout
-        android:id="@+id/brand_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:id="@+id/brand_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/brand_title"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
     <!-- Action grid (3x3): 3 columns x 3 rows -->
     <GridLayout
         android:id="@+id/action_grid"
@@ -36,11 +14,11 @@
         android:layout_height="wrap_content"
         android:columnCount="3"
         android:rowCount="3"
-        android:padding="4dp">
+        android:padding="2dp">
 
-        <!-- Row 1: FB | Copy UID | Cookie -->
+        <!-- Row 1: Home | Copy UID | Cookie -->
         <TextView
-            android:id="@+id/action_fb"
+            android:id="@+id/action_home"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_column="0"
@@ -50,7 +28,7 @@
             android:background="@drawable/shape_action"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="@string/action_fb"
+            android:text="@string/action_home"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
@@ -126,6 +104,8 @@
             android:background="@drawable/shape_action"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
+            android:drawableStart="@drawable/ic_reload"
+            android:drawablePadding="4dp"
             android:text="@string/action_refresh"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -184,7 +164,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="8dp">
+        android:padding="4dp">
 
         <ImageButton
             android:id="@+id/btn_back"
@@ -258,8 +238,8 @@
         android:layout_height="wrap_content"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
         android:background="@drawable/shape_status"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />

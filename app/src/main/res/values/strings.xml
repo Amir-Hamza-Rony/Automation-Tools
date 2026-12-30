@@ -1,8 +1,7 @@
 <resources>
-    <string name="app_name">Rony</string>
-    <string name="brand_title">Rony</string>
+    <string name="app_name">Rony Tools</string>
 
-    <string name="action_fb">FB</string>
+    <string name="action_home">Home</string>
     <string name="action_copy_uid">Copy UID</string>
     <string name="action_cookie">Cookie</string>
     <string name="action_two_fa">2FA</string>
@@ -31,7 +30,8 @@
     <string name="toast_uid_copied">UID copied</string>
     <string name="toast_cookies_copied">Cookies copied</string>
     <string name="toast_name_copied">Name copied</string>
-    <string name="toast_password_copied">Password copied</string>
+    <string name="toast_password_copied">Copied saved password</string>
+    <string name="toast_reloaded">Page reloaded</string>
     <string name="toast_no_uid">No UID cookie found</string>
     <string name="toast_no_cookies">No cookies found</string>
     <string name="toast_enter_secret">Enter a TOTP secret</string>
