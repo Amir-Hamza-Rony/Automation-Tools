@@ -19,4 +19,6 @@ object UserAgentPool {
     fun rotate() {
         next()
     }
+
+    fun available(): List<String> = userAgents.toList()
 }

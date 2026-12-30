@@ -6,7 +6,6 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.EditText
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -18,6 +17,8 @@ import com.ronys.blacksky.infra.ClipboardHelper
 import com.ronys.blacksky.infra.PrefsStore
 import com.ronys.blacksky.session.CookieParser
 import com.ronys.blacksky.session.SessionCleaner
+import com.ronys.blacksky.session.UserAgentPool
+import com.ronys.blacksky.tools.ConfigurableSmsProvider
 import com.ronys.blacksky.tools.IdentityGenerator
 import com.ronys.blacksky.tools.SmsProvider
 import com.ronys.blacksky.tools.StubSmsProvider
@@ -72,6 +73,9 @@ class MainActivity : AppCompatActivity() {
         webView.settings.loadsImagesAutomatically = !isLite
         webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
         webView.settings.domStorageEnabled = true
+        webView.settings.databaseEnabled = false
+        webView.settings.setSaveFormData(false)
+        webView.settings.setSavePassword(false)
     }
 
     private fun setupWebViewClient() {
@@ -114,7 +118,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onAction(action: String) {
         when (action) {
-            "fb" -> webView.loadUrl("https://www.facebook.com")
+            "fb" -> webView.loadUrl(DEFAULT_HOME_URL)
             "copy_uid" -> copyUid()
             "cookie" -> copyCookies()
             "2fa" -> showTotpDialog()
@@ -127,50 +131,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyUid() {
-        val url = webView.url ?: return
+        val url = webView.url ?: run { toast(getString(R.string.toast_no_url)); return }
         val raw = CookieManager.getInstance().getCookie(url)
         val cookies = CookieParser.parseCookies(raw)
         val uid = CookieParser.extractUid(cookies)
-        if (uid.isNullOrBlank()) {
-            toast("No UID cookie found")
+        if (uid == null || uid.isBlank()) {
+            toast(getString(R.string.toast_no_uid))
             return
         }
         ClipboardHelper.copy(this, uid)
-        toast("UID copied")
+        toast(getString(R.string.toast_uid_copied))
     }
 
     private fun copyCookies() {
-        val url = webView.url ?: run { toast("No page loaded"); return }
+        val url = webView.url ?: run { toast(getString(R.string.toast_no_url)); return }
         val raw = CookieManager.getInstance().getCookie(url)
-        val cookies = CookieParser.parseCookies(raw)
-        if (cookies.isEmpty()) {
-            toast("No cookies found")
+        if (raw == null || raw.isBlank()) {
+            toast(getString(R.string.toast_no_cookies))
             return
         }
-        val text = cookies.joinToString("; ") { "${it.name}=${it.value}" }
-        ClipboardHelper.copy(this, text)
-        toast("Cookies copied")
+        ClipboardHelper.copy(this, raw)
+        toast(getString(R.string.toast_cookies_copied))
     }
 
     private fun showTotpDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_totp, null)
         val secretInput = dialogView.findViewById<EditText>(R.id.totp_secret_input)
         val codeView = dialogView.findViewById<TextView>(R.id.totp_code)
+        prefsStore.getTotpSecret(TOTP_SECRET_KEY)?.let { secretInput.setText(it) }
         val secret = secretInput.text.toString().trim()
-        if (!TotpGenerator.isValidSecret(secret)) {
-            toast("Enter a TOTP secret")
-            return
+        if (TotpGenerator.isValidSecret(secret)) {
+            prefsStore.setTotpSecret(TOTP_SECRET_KEY, secret)
         }
-        prefsStore.setTotpSecret(secret, secret)
-        val code = TotpGenerator.generate(secret)
-        codeView.text = getString(R.string.totp_current_code, code)
+        updateTotpCode(secretInput, codeView)
         AlertDialog.Builder(this)
             .setView(dialogView)
-            .setPositiveButton("Refresh") { _, _ ->
-                codeView.text = getString(R.string.totp_current_code, TotpGenerator.generate(secret))
-            }
+            .setPositiveButton("Refresh") { _, _ -> updateTotpCode(secretInput, codeView) }
             .setNegativeButton("Close") { dialog, _ -> dialog.dismiss() }
             .show()
+    }
+
+    private fun updateTotpCode(secretInput: EditText, codeView: TextView) {
+        val secret = secretInput.text.toString().trim()
+        codeView.text = if (TotpGenerator.isValidSecret(secret)) {
+            getString(R.string.totp_current_code, TotpGenerator.generate(secret))
+        } else {
+            getString(R.string.totp_invalid_secret)
+        }
     }
 
     private fun clearSession() {
@@ -186,48 +193,65 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showMenu() {
-        val popup = PopupMenu(this, binding.root)
-        popup.menuInflater.inflate(R.menu.menu_popup, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.menu_toggle_lite -> {
-                    toggleLite()
-                    true
-                }
-                R.id.menu_clear -> {
-                    clearSession()
-                    true
-                }
-                R.id.menu_about -> {
-                    toast("Black Sky v1.0")
-                    true
-                }
-                else -> false
-            }
+        val options = arrayOf(
+            getString(R.string.menu_option_home),
+            getString(R.string.menu_option_ua),
+            getString(R.string.menu_option_about),
+            getString(R.string.menu_option_reset)
+        )
+        AlertDialog.Builder(this)
+            .setItems(options) { _, which -> handleMenuSelection(which) }
+            .show()
+    }
+
+    private fun handleMenuSelection(which: Int) {
+        when (which) {
+            0 -> webView.loadUrl(DEFAULT_HOME_URL)
+            1 -> showUaList()
+            2 -> toast(getString(R.string.about_blacksky))
+            3 -> clearSession()
         }
-        popup.show()
+    }
+
+    private fun showUaList() {
+        val currentUa = webView.settings.userAgentString
+        val uas = UserAgentPool.available()
+        val text = StringBuilder()
+        text.append(getString(R.string.ua_current)).append(": ").append(currentUa)
+        text.append("\n")
+        text.append(getString(R.string.ua_available)).append(":")
+        uas.forEach { text.append("\n").append(it) }
+        val textView = TextView(this)
+        textView.text = text.toString()
+        AlertDialog.Builder(this).setView(textView).show()
     }
 
     private fun copyName() {
         val name = IdentityGenerator.randomName()
         ClipboardHelper.copy(this, name)
-        toast("Name copied")
+        toast(getString(R.string.toast_name_copied))
     }
 
     private fun copyPassword() {
         val password = IdentityGenerator.randomPassword()
         ClipboardHelper.copy(this, password)
-        toast("Password copied")
+        toast(getString(R.string.toast_password_copied))
     }
 
     private fun getNumber() {
-        val provider: SmsProvider = StubSmsProvider()
-        val number = provider.fetchNumber()
-        if (number != null) {
-            toast(getString(R.string.toast_number, number))
+        val configured = prefsStore.getString(SMS_NUMBER_KEY, null)
+        val provider: SmsProvider = if (configured == null || configured.isBlank()) {
+            StubSmsProvider()
         } else {
-            toast("No number available")
+            ConfigurableSmsProvider(configured)
         }
+        val number = provider.fetchNumber()
+        if (number == null || number.isBlank()) {
+            toast(getString(R.string.toast_not_configured))
+            return
+        }
+        ClipboardHelper.copy(this, number)
+        toast(getString(R.string.toast_number, number))
     }
 
     // ---------------------------------------------------------------------
@@ -240,10 +264,6 @@ class MainActivity : AppCompatActivity() {
         webView.settings.loadsImagesAutomatically = !enabled
         binding.btnLite.text = if (enabled) "Lite: ON" else "Lite: OFF"
         viewModel.setLiteMode(enabled)
-    }
-
-    private fun toggleLite() {
-        applyLite(!isLite)
     }
 
     // ---------------------------------------------------------------------
@@ -260,5 +280,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        private const val TOTP_SECRET_KEY = "totp_secret"
+        private const val SMS_NUMBER_KEY = "sms_number"
     }
 }

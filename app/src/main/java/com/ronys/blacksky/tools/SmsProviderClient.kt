@@ -5,5 +5,9 @@ interface SmsProvider {
 }
 
 class StubSmsProvider : SmsProvider {
-    override fun fetchNumber(): String = "555-0100"
+    override fun fetchNumber(): String? = null
+}
+
+class ConfigurableSmsProvider(private val number: String?) : SmsProvider {
+    override fun fetchNumber(): String? = number
 }

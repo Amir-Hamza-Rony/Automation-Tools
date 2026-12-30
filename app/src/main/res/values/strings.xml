@@ -38,4 +38,15 @@
     <string name="menu_about">About</string>
     <string name="totp_secret_hint">TOTP secret (base32)</string>
     <string name="totp_current_code">Current code: %1$s</string>
+    <string name="totp_invalid_secret">Enter a valid TOTP secret</string>
+
+    <string name="menu_option_home">Home URL</string>
+    <string name="menu_option_ua">UA List</string>
+    <string name="menu_option_about">About</string>
+    <string name="menu_option_reset">Reset</string>
+    <string name="toast_not_configured">Not configured</string>
+    <string name="toast_no_url">No page loaded</string>
+    <string name="about_blacksky">Black Sky v1.0</string>
+    <string name="ua_current">Current UA</string>
+    <string name="ua_available">Available UAs</string>
 </resources>
