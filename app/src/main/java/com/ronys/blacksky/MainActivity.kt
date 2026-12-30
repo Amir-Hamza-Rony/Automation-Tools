@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -18,10 +19,7 @@ import com.ronys.blacksky.infra.PrefsStore
 import com.ronys.blacksky.session.CookieParser
 import com.ronys.blacksky.session.SessionCleaner
 import com.ronys.blacksky.session.UserAgentPool
-import com.ronys.blacksky.tools.ConfigurableSmsProvider
 import com.ronys.blacksky.tools.IdentityGenerator
-import com.ronys.blacksky.tools.SmsProvider
-import com.ronys.blacksky.tools.StubSmsProvider
 import com.ronys.blacksky.tools.TotpGenerator
 import com.ronys.blacksky.ui.components.AddressBar
 import com.ronys.blacksky.ui.components.ControlGrid
@@ -40,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefsStore: PrefsStore
     private lateinit var statusBanner: StatusBanner
     private var isLite = false
+    private var isDesktop = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,16 +50,22 @@ class MainActivity : AppCompatActivity() {
 
         webView = binding.webview
         isLite = prefsStore.isLiteMode()
+        isDesktop = prefsStore.getString(DESKTOP_KEY, null)?.toBoolean() ?: false
         configureWebSettings()
         setupWebViewClient()
         webView.webChromeClient = CustomChromeClient(webView)
 
         statusBanner = StatusBanner(binding.statusBanner)
         ControlGrid(binding) { action -> onAction(action) }
+        binding.actionPassword.setOnLongClickListener {
+            showPasswordCustomDialog()
+            true
+        }
         AddressBar(binding, webView, { isLite }, { enabled -> applyLite(enabled) })
 
         observeViewModel()
 
+        applyDesktopModeState()
         webView.loadUrl(DEFAULT_HOME_URL)
     }
 
@@ -76,6 +81,8 @@ class MainActivity : AppCompatActivity() {
         webView.settings.databaseEnabled = false
         webView.settings.setSaveFormData(false)
         webView.settings.setSavePassword(false)
+        webView.settings.useWideViewPort = false
+        webView.settings.loadWithOverviewMode = false
     }
 
     private fun setupWebViewClient() {
@@ -83,7 +90,7 @@ class MainActivity : AppCompatActivity() {
             events = object : WebEventSink {
                 override fun onUrlChanged(url: String) {
                     viewModel.updateUrl(url)
-                    val status = "• Ready • " + deviceSummary()
+                    val status = readyStatus()
                     viewModel.setStatusLine(status)
                 }
 
@@ -123,19 +130,20 @@ class MainActivity : AppCompatActivity() {
             "cookie" -> copyCookies()
             "2fa" -> showTotpDialog()
             "clear" -> clearSession()
-            "menu" -> showMenu()
+            "refresh" -> webView.reload()
             "names" -> copyName()
             "password" -> copyPassword()
-            "get_number" -> getNumber()
+            "desktop" -> toggleDesktopMode()
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Copy actions
+    // ---------------------------------------------------------------------
+
     private fun copyUid() {
-        val url = webView.url ?: run { toast(getString(R.string.toast_no_url)); return }
-        val raw = CookieManager.getInstance().getCookie(url)
-        val cookies = CookieParser.parseCookies(raw)
-        val uid = CookieParser.extractUid(cookies)
-        if (uid == null || uid.isBlank()) {
+        val uid = findCookieUid()
+        if (uid.isNullOrBlank()) {
             toast(getString(R.string.toast_no_uid))
             return
         }
@@ -144,9 +152,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyCookies() {
-        val url = webView.url ?: run { toast(getString(R.string.toast_no_url)); return }
-        val raw = CookieManager.getInstance().getCookie(url)
-        if (raw == null || raw.isBlank()) {
+        val raw = cookieCandidateUrls()
+            .asSequence()
+            .mapNotNull { url -> CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() } }
+            .firstOrNull()
+        if (raw == null) {
             toast(getString(R.string.toast_no_cookies))
             return
         }
@@ -154,16 +164,50 @@ class MainActivity : AppCompatActivity() {
         toast(getString(R.string.toast_cookies_copied))
     }
 
+    private fun findCookieUid(): String? {
+        for (url in cookieCandidateUrls()) {
+            val raw = CookieManager.getInstance().getCookie(url) ?: continue
+            if (raw.isBlank()) continue
+            val uid = CookieParser.extractUid(CookieParser.parseCookies(raw))
+            if (!uid.isNullOrBlank()) return uid
+        }
+        return null
+    }
+
+    /** URLs that may hold the Facebook session cookies. */
+    private fun cookieCandidateUrls(): List<String> {
+        val urls = mutableListOf<String>()
+        webView.url?.let { if (it.isNotBlank()) urls.add(it) }
+        urls.add(DEFAULT_HOME_URL)
+        urls.add("https://www.facebook.com")
+        return urls.distinct()
+    }
+
+    // ---------------------------------------------------------------------
+    // 2FA (TOTP) dialog
+    // ---------------------------------------------------------------------
+
     private fun showTotpDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_totp, null)
         val secretInput = dialogView.findViewById<EditText>(R.id.totp_secret_input)
         val codeView = dialogView.findViewById<TextView>(R.id.totp_code)
+        val copyButton = dialogView.findViewById<Button>(R.id.totp_copy_button)
         prefsStore.getTotpSecret(TOTP_SECRET_KEY)?.let { secretInput.setText(it) }
-        val secret = secretInput.text.toString().trim()
+        val secret = normalizeTotpSecret(secretInput.text.toString())
         if (TotpGenerator.isValidSecret(secret)) {
             prefsStore.setTotpSecret(TOTP_SECRET_KEY, secret)
         }
         updateTotpCode(secretInput, codeView)
+        copyButton.setOnClickListener {
+            val secret = normalizeTotpSecret(secretInput.text.toString())
+            if (TotpGenerator.isValidSecret(secret)) {
+                val code = codeView.text.toString()
+                if (code.isNotBlank()) {
+                    ClipboardHelper.copy(this, code)
+                    toast(getString(R.string.totp_copied))
+                }
+            }
+        }
         AlertDialog.Builder(this)
             .setView(dialogView)
             .setPositiveButton("Refresh") { _, _ -> updateTotpCode(secretInput, codeView) }
@@ -172,7 +216,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTotpCode(secretInput: EditText, codeView: TextView) {
-        val secret = secretInput.text.toString().trim()
+        val secret = normalizeTotpSecret(secretInput.text.toString())
         codeView.text = if (TotpGenerator.isValidSecret(secret)) {
             getString(R.string.totp_current_code, TotpGenerator.generate(secret))
         } else {
@@ -180,11 +224,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Base32 secrets may contain spaces or hyphens; normalize before use. */
+    private fun normalizeTotpSecret(secret: String): String =
+        secret.replace(" ", "").replace("-", "").trim()
+
+    // ---------------------------------------------------------------------
+    // Clear session (race-free full reset)
+    // ---------------------------------------------------------------------
+
     private fun clearSession() {
         val cleaner = SessionCleaner(webView)
         cleaner.clear {
             runOnUiThread {
-                val summary = "• Cleared • " + deviceSummary()
+                val summary = clearedStatus()
                 statusBanner.set(summary)
                 viewModel.setStatusLine(summary)
                 webView.loadUrl(DEFAULT_HOME_URL)
@@ -192,39 +244,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMenu() {
-        val options = arrayOf(
-            getString(R.string.menu_option_home),
-            getString(R.string.menu_option_ua),
-            getString(R.string.menu_option_about),
-            getString(R.string.menu_option_reset)
-        )
-        AlertDialog.Builder(this)
-            .setItems(options) { _, which -> handleMenuSelection(which) }
-            .show()
-    }
-
-    private fun handleMenuSelection(which: Int) {
-        when (which) {
-            0 -> webView.loadUrl(DEFAULT_HOME_URL)
-            1 -> showUaList()
-            2 -> toast(getString(R.string.about_blacksky))
-            3 -> clearSession()
-        }
-    }
-
-    private fun showUaList() {
-        val currentUa = webView.settings.userAgentString
-        val uas = UserAgentPool.available()
-        val text = StringBuilder()
-        text.append(getString(R.string.ua_current)).append(": ").append(currentUa)
-        text.append("\n")
-        text.append(getString(R.string.ua_available)).append(":")
-        uas.forEach { text.append("\n").append(it) }
-        val textView = TextView(this)
-        textView.text = text.toString()
-        AlertDialog.Builder(this).setView(textView).show()
-    }
+    // ---------------------------------------------------------------------
+    // Names / Passwords
+    // ---------------------------------------------------------------------
 
     private fun copyName() {
         val name = IdentityGenerator.randomName()
@@ -233,25 +255,69 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyPassword() {
-        val password = IdentityGenerator.randomPassword()
+        val custom = prefsStore.getString(PASSWORD_KEY, null)
+        val password = custom?.takeIf { it.isNotBlank() } ?: IdentityGenerator.randomPassword()
         ClipboardHelper.copy(this, password)
         toast(getString(R.string.toast_password_copied))
     }
 
-    private fun getNumber() {
-        val configured = prefsStore.getString(SMS_NUMBER_KEY, null)
-        val provider: SmsProvider = if (configured == null || configured.isBlank()) {
-            StubSmsProvider()
+    private fun showPasswordCustomDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_password, null)
+        val input = dialogView.findViewById<EditText>(R.id.password_custom_input)
+        prefsStore.getString(PASSWORD_KEY, null)?.let { input.setText(it) }
+        AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setPositiveButton(getString(R.string.password_dialog_set_custom)) { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.isNotEmpty()) {
+                    prefsStore.setString(PASSWORD_KEY, value)
+                    toast(getString(R.string.toast_password_copied))
+                }
+            }
+            .setNegativeButton(getString(R.string.password_dialog_cancel)) { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    // ---------------------------------------------------------------------
+    // Desktop mode
+    // ---------------------------------------------------------------------
+
+    private fun toggleDesktopMode() {
+        setDesktopMode(!isDesktop)
+    }
+
+    private fun setDesktopMode(enabled: Boolean) {
+        isDesktop = enabled
+        prefsStore.setString(DESKTOP_KEY, enabled.toString())
+        val currentUrl = webView.url
+        webView.settings.useWideViewPort = enabled
+        webView.settings.loadWithOverviewMode = enabled
+        webView.settings.setUserAgentString(
+            if (enabled) UserAgentPool.desktopUserAgent() else UserAgentPool.next()
+        )
+        binding.actionDesktop.text =
+            if (enabled) getString(R.string.action_desktop_on) else getString(R.string.action_desktop_off)
+        statusBanner.set(
+            if (enabled) getString(R.string.status_desktop_on) else getString(R.string.status_desktop_off)
+        )
+        if (currentUrl != null && currentUrl.isNotBlank()) {
+            webView.loadUrl(currentUrl)
         } else {
-            ConfigurableSmsProvider(configured)
+            webView.loadUrl(DEFAULT_HOME_URL)
         }
-        val number = provider.fetchNumber()
-        if (number == null || number.isBlank()) {
-            toast(getString(R.string.toast_not_configured))
-            return
+    }
+
+    private fun applyDesktopModeState() {
+        webView.settings.useWideViewPort = isDesktop
+        webView.settings.loadWithOverviewMode = isDesktop
+        webView.settings.setUserAgentString(
+            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.next()
+        )
+        binding.actionDesktop.text =
+            if (isDesktop) getString(R.string.action_desktop_on) else getString(R.string.action_desktop)
+        if (isDesktop) {
+            statusBanner.set(getString(R.string.status_desktop_on))
         }
-        ClipboardHelper.copy(this, number)
-        toast(getString(R.string.toast_number, number))
     }
 
     // ---------------------------------------------------------------------
@@ -278,12 +344,16 @@ class MainActivity : AppCompatActivity() {
         return "$model (Chrome $chrome)"
     }
 
+    private fun readyStatus(): String = "• Ready • " + deviceSummary()
+    private fun clearedStatus(): String = "• Cleared • " + deviceSummary()
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
         private const val TOTP_SECRET_KEY = "totp_secret"
-        private const val SMS_NUMBER_KEY = "sms_number"
+        private const val PASSWORD_KEY = "custom_password"
+        private const val DESKTOP_KEY = "desktop_mode"
     }
 }

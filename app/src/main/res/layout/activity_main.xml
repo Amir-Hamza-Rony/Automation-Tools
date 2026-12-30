@@ -7,7 +7,7 @@
     android:orientation="vertical"
     android:background="@color/bg_main">
 
-    <!-- Brand bar: title on the left, pill badge on the right -->
+    <!-- Brand bar: title only -->
     <LinearLayout
         android:id="@+id/brand_bar"
         android:layout_width="match_parent"
@@ -21,26 +21,12 @@
 
         <TextView
             android:id="@+id/brand_title"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/brand_title"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/brand_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/shape_pill"
-            android:text="@string/badge_nexo_pro"
-            android:textColor="@color/text_on_accent"
-            android:textSize="12sp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp" />
     </LinearLayout>
 
     <!-- Action grid (3x3): 3 columns x 3 rows -->
@@ -98,7 +84,7 @@
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
-        <!-- Row 2: 2FA | Clear | Menu -->
+        <!-- Row 2: 2FA | Clear | Refresh -->
         <TextView
             android:id="@+id/action_two_fa"
             android:layout_width="0dp"
@@ -130,7 +116,7 @@
             android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/action_menu"
+            android:id="@+id/action_refresh"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_column="2"
@@ -140,11 +126,11 @@
             android:background="@drawable/shape_action"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="@string/action_menu"
+            android:text="@string/action_refresh"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
-        <!-- Row 3: Names | Password | Get Number -->
+        <!-- Row 3: Names | Password | Desktop -->
         <TextView
             android:id="@+id/action_names"
             android:layout_width="0dp"
@@ -176,7 +162,7 @@
             android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/action_get_number"
+            android:id="@+id/action_desktop"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_column="2"
@@ -186,7 +172,7 @@
             android:background="@drawable/shape_action"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="@string/action_get_number"
+            android:text="@string/action_desktop"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
     </GridLayout>

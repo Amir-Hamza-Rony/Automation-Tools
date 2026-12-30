@@ -12,9 +12,9 @@ class ControlGrid(
         binding.actionCookie.setOnClickListener { onAction("cookie") }
         binding.actionTwoFa.setOnClickListener { onAction("2fa") }
         binding.actionClear.setOnClickListener { onAction("clear") }
-        binding.actionMenu.setOnClickListener { onAction("menu") }
+        binding.actionRefresh.setOnClickListener { onAction("refresh") }
         binding.actionNames.setOnClickListener { onAction("names") }
         binding.actionPassword.setOnClickListener { onAction("password") }
-        binding.actionGetNumber.setOnClickListener { onAction("get_number") }
+        binding.actionDesktop.setOnClickListener { onAction("desktop") }
     }
 }

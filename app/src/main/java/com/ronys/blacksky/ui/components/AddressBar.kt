@@ -14,7 +14,11 @@ class AddressBar(
     init {
         binding.btnBack.setOnClickListener { webView.goBack() }
         binding.btnForward.setOnClickListener { webView.goForward() }
-        binding.btnHome.setOnClickListener { webView.loadUrl(DEFAULT_HOME_URL) }
+        binding.btnHome.setOnClickListener {
+            // Clear any transient popup/sub-view, then navigate home.
+            webView.evaluateJavascript("try { window.open = null; } catch (e) {} void 0;", null)
+            webView.loadUrl(DEFAULT_HOME_URL)
+        }
         binding.btnReload.setOnClickListener { webView.reload() }
 
         binding.btnLite.setOnClickListener {
