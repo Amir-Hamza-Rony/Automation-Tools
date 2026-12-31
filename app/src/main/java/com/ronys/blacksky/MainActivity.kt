@@ -96,6 +96,11 @@ class MainActivity : AppCompatActivity() {
         webView.settings.useWideViewPort = false
         webView.settings.loadWithOverviewMode = false
         // Lock the session UA to the active fixed profile (until Clear or a Desktop toggle).
+        applyCurrentUserAgent()
+    }
+
+    /** Applies the currently selected profile's User-Agent to the WebView settings. */
+    private fun applyCurrentUserAgent() {
         webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
     }
 
@@ -181,6 +186,7 @@ class MainActivity : AppCompatActivity() {
         if (currentUrl.isNullOrBlank()) {
             loadUrlWithLanguage(DEFAULT_HOME_URL)
         } else {
+            applyCurrentUserAgent()
             webView.reload()
         }
         toast(getString(R.string.toast_reloaded))
@@ -288,7 +294,7 @@ class MainActivity : AppCompatActivity() {
                 val summary = clearedStatus()
                 statusBanner.set(summary)
                 viewModel.setStatusLine(summary)
-                webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
+                applyCurrentUserAgent()
                 loadUrlWithLanguage(DEFAULT_HOME_URL)
             }
         }
@@ -318,9 +324,11 @@ class MainActivity : AppCompatActivity() {
         val currentUrl = webView.url
         webView.settings.useWideViewPort = enabled
         webView.settings.loadWithOverviewMode = enabled
-        webView.settings.setUserAgentString(
-            if (enabled) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
-        )
+        if (enabled) {
+            webView.settings.setUserAgentString(UserAgentPool.desktopUserAgent())
+        } else {
+            applyCurrentUserAgent()
+        }
         binding.actionDesktop.text =
             if (enabled) getString(R.string.action_desktop_on) else getString(R.string.action_desktop_off)
         statusBanner.set(
@@ -336,9 +344,11 @@ class MainActivity : AppCompatActivity() {
     private fun applyDesktopModeState() {
         webView.settings.useWideViewPort = isDesktop
         webView.settings.loadWithOverviewMode = isDesktop
-        webView.settings.setUserAgentString(
-            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
-        )
+        if (isDesktop) {
+            webView.settings.setUserAgentString(UserAgentPool.desktopUserAgent())
+        } else {
+            applyCurrentUserAgent()
+        }
         binding.actionDesktop.text =
             if (isDesktop) getString(R.string.action_desktop_on) else getString(R.string.action_desktop)
         if (isDesktop) {
