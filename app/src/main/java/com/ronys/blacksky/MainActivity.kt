@@ -28,6 +28,7 @@ import com.ronys.blacksky.ui.web.CustomChromeClient
 import com.ronys.blacksky.ui.web.CustomWebViewClient
 import com.ronys.blacksky.ui.web.WebEventSink
 import com.ronys.blacksky.state.DEFAULT_HOME_URL
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -57,16 +58,16 @@ class MainActivity : AppCompatActivity() {
 
         statusBanner = StatusBanner(binding.statusBanner)
         ControlGrid(binding) { action -> onAction(action) }
-        binding.actionPassword.setOnLongClickListener {
-            showPasswordCustomDialog()
-            true
-        }
         AddressBar(binding, webView, { isLite }, { enabled -> applyLite(enabled) })
+
+        binding.swipeRefresh.setOnRefreshListener {
+            if (webView.scrollY == 0) refreshPage()
+        }
 
         observeViewModel()
 
         applyDesktopModeState()
-        webView.loadUrl(DEFAULT_HOME_URL)
+        loadUrlWithLanguage(DEFAULT_HOME_URL)
     }
 
     // ---------------------------------------------------------------------
@@ -83,6 +84,17 @@ class MainActivity : AppCompatActivity() {
         webView.settings.setSavePassword(false)
         webView.settings.useWideViewPort = false
         webView.settings.loadWithOverviewMode = false
+        // Lock the session UA to the active fixed profile (until Clear or a Desktop toggle).
+        webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
+    }
+
+    /** The Accept-Language header value for WebView URL loads. */
+    private fun acceptLanguageHeader(): String = Locale.getDefault().toLanguageTag()
+
+    /** Loads a URL with the device locale as the Accept-Language header. */
+    private fun loadUrlWithLanguage(url: String) {
+        val headers = mapOf("Accept-Language" to acceptLanguageHeader())
+        webView.loadUrl(url, headers)
     }
 
     private fun setupWebViewClient() {
@@ -98,6 +110,14 @@ class MainActivity : AppCompatActivity() {
                     viewModel.updateNavigation(canGoBack, canGoForward)
                     binding.btnBack.isEnabled = canGoBack
                     binding.btnForward.isEnabled = canGoForward
+                }
+
+                override fun onPageFinished() {
+                    binding.swipeRefresh.isRefreshing = false
+                }
+
+                override fun onReceivedError() {
+                    binding.swipeRefresh.isRefreshing = false
                 }
             },
             isLite = { isLite }
@@ -130,9 +150,7 @@ class MainActivity : AppCompatActivity() {
             "cookie" -> copyCookies()
             "2fa" -> showTotpDialog()
             "clear" -> clearSession()
-            "refresh" -> refreshPage()
             "names" -> copyName()
-            "password" -> copyPassword()
             "desktop" -> toggleDesktopMode()
         }
     }
@@ -144,13 +162,13 @@ class MainActivity : AppCompatActivity() {
     private fun navigateHome() {
         // Close any transient popup/overlay, then load the Facebook home page.
         webView.evaluateJavascript("try { window.open = null; } catch (e) {} void 0;", null)
-        webView.loadUrl(DEFAULT_HOME_URL)
+        loadUrlWithLanguage(DEFAULT_HOME_URL)
     }
 
     private fun refreshPage() {
         val currentUrl = webView.url
         if (currentUrl.isNullOrBlank()) {
-            webView.loadUrl(DEFAULT_HOME_URL)
+            loadUrlWithLanguage(DEFAULT_HOME_URL)
         } else {
             webView.reload()
         }
@@ -259,46 +277,19 @@ class MainActivity : AppCompatActivity() {
                 val summary = clearedStatus()
                 statusBanner.set(summary)
                 viewModel.setStatusLine(summary)
-                webView.loadUrl(DEFAULT_HOME_URL)
+                loadUrlWithLanguage(DEFAULT_HOME_URL)
             }
         }
     }
 
     // ---------------------------------------------------------------------
-    // Names / Passwords
+    // Names
     // ---------------------------------------------------------------------
 
     private fun copyName() {
         val name = IdentityGenerator.randomName()
         ClipboardHelper.copy(this, name)
         toast(getString(R.string.toast_name_copied))
-    }
-
-    private fun copyPassword() {
-        val custom = prefsStore.getString(PASSWORD_KEY, null)
-        if (custom.isNullOrBlank()) {
-            showPasswordCustomDialog()
-            return
-        }
-        ClipboardHelper.copy(this, custom)
-        toast(getString(R.string.toast_password_copied))
-    }
-
-    private fun showPasswordCustomDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_password, null)
-        val input = dialogView.findViewById<EditText>(R.id.password_custom_input)
-        prefsStore.getString(PASSWORD_KEY, null)?.let { input.setText(it) }
-        AlertDialog.Builder(this)
-            .setView(dialogView)
-            .setPositiveButton(getString(R.string.password_dialog_set_custom)) { _, _ ->
-                val value = input.text.toString().trim()
-                if (value.isNotEmpty()) {
-                    prefsStore.setString(PASSWORD_KEY, value)
-                    toast(getString(R.string.toast_password_copied))
-                }
-            }
-            .setNegativeButton(getString(R.string.password_dialog_cancel)) { dialog, _ -> dialog.dismiss() }
-            .show()
     }
 
     // ---------------------------------------------------------------------
@@ -316,7 +307,7 @@ class MainActivity : AppCompatActivity() {
         webView.settings.useWideViewPort = enabled
         webView.settings.loadWithOverviewMode = enabled
         webView.settings.setUserAgentString(
-            if (enabled) UserAgentPool.desktopUserAgent() else UserAgentPool.next()
+            if (enabled) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
         )
         binding.actionDesktop.text =
             if (enabled) getString(R.string.action_desktop_on) else getString(R.string.action_desktop_off)
@@ -324,9 +315,9 @@ class MainActivity : AppCompatActivity() {
             if (enabled) getString(R.string.status_desktop_on) else getString(R.string.status_desktop_off)
         )
         if (currentUrl != null && currentUrl.isNotBlank()) {
-            webView.loadUrl(currentUrl)
+            loadUrlWithLanguage(currentUrl)
         } else {
-            webView.loadUrl(DEFAULT_HOME_URL)
+            loadUrlWithLanguage(DEFAULT_HOME_URL)
         }
     }
 
@@ -334,7 +325,7 @@ class MainActivity : AppCompatActivity() {
         webView.settings.useWideViewPort = isDesktop
         webView.settings.loadWithOverviewMode = isDesktop
         webView.settings.setUserAgentString(
-            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.next()
+            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
         )
         binding.actionDesktop.text =
             if (isDesktop) getString(R.string.action_desktop_on) else getString(R.string.action_desktop)
@@ -376,7 +367,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TOTP_SECRET_KEY = "totp_secret"
-        private const val PASSWORD_KEY = "custom_password"
         private const val DESKTOP_KEY = "desktop_mode"
     }
 }

@@ -15,7 +15,6 @@ class SessionCleaner(private val webView: WebView?) {
                 webView?.clearHistory()
                 webView?.clearFormData()
                 clearFormDataStore()
-                rotateUserAgent()
                 onComplete()
             }
         })
@@ -32,10 +31,5 @@ class SessionCleaner(private val webView: WebView?) {
     private fun clearFormDataStore() {
         val context = webView?.context ?: return
         WebViewDatabase.getInstance(context).clearFormData()
-    }
-
-    private fun rotateUserAgent() {
-        val view = webView ?: return
-        view.settings.setUserAgentString(UserAgentPool.next())
     }
 }

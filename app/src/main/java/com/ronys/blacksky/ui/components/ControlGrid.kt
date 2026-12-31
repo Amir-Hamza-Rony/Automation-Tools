@@ -9,12 +9,10 @@ class ControlGrid(
     init {
         binding.actionHome.setOnClickListener { onAction("home") }
         binding.actionCopyUid.setOnClickListener { onAction("copy_uid") }
-        binding.actionCookie.setOnClickListener { onAction("cookie") }
         binding.actionTwoFa.setOnClickListener { onAction("2fa") }
         binding.actionClear.setOnClickListener { onAction("clear") }
-        binding.actionRefresh.setOnClickListener { onAction("refresh") }
         binding.actionNames.setOnClickListener { onAction("names") }
-        binding.actionPassword.setOnClickListener { onAction("password") }
+        binding.actionCookie.setOnClickListener { onAction("cookie") }
         binding.actionDesktop.setOnClickListener { onAction("desktop") }
     }
 }

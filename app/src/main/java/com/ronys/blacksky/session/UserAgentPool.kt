@@ -1,6 +1,11 @@
 package com.ronys.blacksky.session
 
+import android.content.Context
+import android.webkit.WebSettings
+
 object UserAgentPool {
+
+    enum class ProfileMode { FIXED_EDGE, FIXED_DEFAULT }
 
     // Large built-in mobile UA pool (15+ realistic devices/browsers).
     private val userAgents = listOf(
@@ -24,20 +29,34 @@ object UserAgentPool {
     // UA used when Desktop Mode is enabled.
     private const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
 
-    private var lastIndex = -1
+    // Fixed Edge Mobile UA (Android Microsoft Edge, EdgA/...).
+    private const val FIXED_EDGE_USER_AGENT = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36 EdgA/133.0.0.0"
+
+    // The active profile mode; FIXED_EDGE is the default.
+    var profileMode: ProfileMode = ProfileMode.FIXED_EDGE
+
+    private var appContext: Context? = null
 
     /**
-     * Returns the next UA from the pool. The returned UA never repeats
-     * the immediately previous one.
+     * Returns the UA for the active profile mode.
+     * In the fixed modes (FIXED_EDGE / FIXED_DEFAULT) the returned UA
+     * never changes, so rotation is disabled.
      */
-    fun next(): String {
-        if (userAgents.isEmpty()) return DESKTOP_USER_AGENT
-        val n = userAgents.size
-        var i = (lastIndex + 1) % n
-        if (i == lastIndex) i = (i + 1) % n
-        lastIndex = i
-        return userAgents[i]
+    fun currentUserAgent(): String {
+        return when (profileMode) {
+            ProfileMode.FIXED_EDGE -> FIXED_EDGE_USER_AGENT
+            ProfileMode.FIXED_DEFAULT -> {
+                val context = appContext
+                if (context == null) FIXED_EDGE_USER_AGENT else defaultDeviceUa(context)
+            }
+        }
     }
+
+    /**
+     * Returns the next UA from the pool. Rotation is disabled in the
+     * fixed modes (FIXED_EDGE / FIXED_DEFAULT).
+     */
+    fun next(): String = currentUserAgent()
 
     fun rotate() {
         next()
@@ -46,4 +65,11 @@ object UserAgentPool {
     fun available(): List<String> = userAgents.toList()
 
     fun desktopUserAgent(): String = DESKTOP_USER_AGENT
+
+    fun fixedEdgeUserAgent(): String = FIXED_EDGE_USER_AGENT
+
+    fun defaultDeviceUa(context: Context): String {
+        appContext = context.applicationContext
+        return WebSettings.getDefaultUserAgent(context)
+    }
 }

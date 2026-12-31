@@ -2,6 +2,7 @@ package com.ronys.blacksky.ui.web
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -10,6 +11,8 @@ import android.webkit.WebViewClient
 interface WebEventSink {
     fun onUrlChanged(url: String)
     fun onNavigationStateChanged(canGoBack: Boolean, canGoForward: Boolean)
+    fun onPageFinished()
+    fun onReceivedError()
 }
 
 class CustomWebViewClient(
@@ -23,6 +26,11 @@ class CustomWebViewClient(
 
     override fun onPageFinished(view: WebView, url: String) {
         events.onUrlChanged(url)
+        events.onPageFinished()
+    }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        events.onReceivedError()
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

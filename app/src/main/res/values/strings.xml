@@ -6,9 +6,7 @@
     <string name="action_cookie">Cookie</string>
     <string name="action_two_fa">2FA</string>
     <string name="action_clear">Clear</string>
-    <string name="action_refresh">Refresh</string>
     <string name="action_names">Names</string>
-    <string name="action_password">Password</string>
     <string name="action_desktop">Desktop</string>
     <string name="action_desktop_on">Desktop: ON</string>
     <string name="action_desktop_off">Desktop: OFF</string>
@@ -30,7 +28,6 @@
     <string name="toast_uid_copied">UID copied</string>
     <string name="toast_cookies_copied">Cookies copied</string>
     <string name="toast_name_copied">Name copied</string>
-    <string name="toast_password_copied">Copied saved password</string>
     <string name="toast_reloaded">Page reloaded</string>
     <string name="toast_no_uid">No UID cookie found</string>
     <string name="toast_no_cookies">No cookies found</string>
@@ -42,7 +39,4 @@
     <string name="totp_copied">Code copied</string>
 
     <string name="toast_no_url">No page loaded</string>
-    <string name="password_custom_hint">Custom password</string>
-    <string name="password_dialog_set_custom">Set Custom</string>
-    <string name="password_dialog_cancel">Cancel</string>
 </resources>
