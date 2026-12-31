@@ -11,6 +11,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.ronys.blacksky.databinding.ActivityMainBinding
@@ -45,6 +48,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Enable edge-to-edge so system bar insets are applied to the root view.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { v, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         prefsStore = PrefsStore(this)
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
@@ -277,6 +288,7 @@ class MainActivity : AppCompatActivity() {
                 val summary = clearedStatus()
                 statusBanner.set(summary)
                 viewModel.setStatusLine(summary)
+                webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
                 loadUrlWithLanguage(DEFAULT_HOME_URL)
             }
         }
@@ -353,9 +365,18 @@ class MainActivity : AppCompatActivity() {
     private fun deviceSummary(): String {
         val model = Build.MODEL
         val ua = webView.settings.userAgentString
-        val match = Regex("Chrome/(\\d+)").find(ua)
-        val chrome = match?.groupValues?.get(1) ?: "unknown"
-        return "$model (Chrome $chrome)"
+        val tag = when {
+            ua.contains("EdgA/") -> {
+                val version = Regex("EdgA/(\\d+)").find(ua)?.groupValues?.get(1) ?: "unknown"
+                "Edge $version"
+            }
+            ua.contains("Windows") -> "Desktop"
+            else -> {
+                val version = Regex("Chrome/(\\d+)").find(ua)?.groupValues?.get(1) ?: "unknown"
+                "Chrome $version"
+            }
+        }
+        return "$model ($tag)"
     }
 
     private fun readyStatus(): String = "• Ready • " + deviceSummary()

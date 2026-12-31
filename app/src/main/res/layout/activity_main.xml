@@ -26,8 +26,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_home"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -41,8 +40,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_copy_uid"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -56,8 +54,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_two_fa"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -72,8 +69,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_clear"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -87,8 +83,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_names"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -102,8 +97,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_cookie"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -117,8 +111,7 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
             android:text="@string/action_desktop"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
