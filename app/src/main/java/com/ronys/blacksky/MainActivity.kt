@@ -115,19 +115,11 @@ class MainActivity : AppCompatActivity() {
         webView.settings.setSavePassword(false)
         webView.settings.useWideViewPort = false
         webView.settings.loadWithOverviewMode = false
-<<<<<<< HEAD
         // Lock the session UA to the active fixed profile (until Clear).
         applyCurrentUserAgent()
     }
 
     /** Applies the currently selected profile's User-Agent (locked profile, zero rotation). */
-=======
-        // Lock the session UA to the active fixed profile (until Clear or a Desktop toggle).
-        applyCurrentUserAgent()
-    }
-
-    /** Applies the currently selected profile's User-Agent to the WebView settings. */
->>>>>>> origin/main
     private fun applyCurrentUserAgent() {
         webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
     }
@@ -206,20 +198,6 @@ class MainActivity : AppCompatActivity() {
         loadUrlWithLanguage(DEFAULT_HOME_URL)
     }
 
-<<<<<<< HEAD
-=======
-    private fun refreshPage() {
-        val currentUrl = webView.url
-        if (currentUrl.isNullOrBlank()) {
-            loadUrlWithLanguage(DEFAULT_HOME_URL)
-        } else {
-            applyCurrentUserAgent()
-            webView.reload()
-        }
-        toast(getString(R.string.toast_reloaded))
-    }
-
->>>>>>> origin/main
     // ---------------------------------------------------------------------
     // Copy actions
     // ---------------------------------------------------------------------
@@ -298,17 +276,9 @@ class MainActivity : AppCompatActivity() {
         // force the reset (and release the lock) after a timeout.
         val fallback = Runnable {
             runOnUiThread {
-<<<<<<< HEAD
                 if (isClearing) {
                     applyClearReset()
                 }
-=======
-                val summary = clearedStatus()
-                statusBanner.set(summary)
-                viewModel.setStatusLine(summary)
-                applyCurrentUserAgent()
-                loadUrlWithLanguage(DEFAULT_HOME_URL)
->>>>>>> origin/main
             }
         }
         uiHandler.removeCallbacks(fallback)
