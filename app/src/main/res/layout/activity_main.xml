@@ -7,18 +7,67 @@
     android:orientation="vertical"
     android:background="@color/bg_main">
 
-    <!-- Action grid (4 columns x 2 rows) -->
+    <!-- Brand bar: title on the left, pill badge on the right -->
+    <LinearLayout
+        android:id="@+id/brand_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/brand_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/brand_title"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/brand_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/shape_pill"
+            android:text="@string/badge_nexo_pro"
+            android:textColor="@color/text_on_accent"
+            android:textSize="12sp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp" />
+
+        <TextView
+            android:id="@+id/action_desktop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/shape_action"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_desktop"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Action grid (3x3): 3 columns x 3 rows -->
     <GridLayout
         android:id="@+id/action_grid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:columnCount="4"
-        android:rowCount="2"
-        android:padding="2dp">
+        android:columnCount="3"
+        android:rowCount="3"
+        android:padding="4dp">
 
-        <!-- Row 1: Home | Copy UID | 2FA -->
+        <!-- Row 1: FB | Copy UID | Cookie -->
         <TextView
-            android:id="@+id/action_home"
+            android:id="@+id/action_fb"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_column="0"
@@ -26,8 +75,9 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:minHeight="44dp"
-            android:text="@string/action_home"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_fb"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
@@ -40,51 +90,9 @@
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:minHeight="44dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:text="@string/action_copy_uid"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/action_two_fa"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_column="2"
-            android:layout_row="0"
-            android:layout_columnWeight="1"
-            android:gravity="center"
-            android:background="@drawable/shape_action"
-            android:minHeight="44dp"
-            android:text="@string/action_two_fa"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <!-- Row 2: Clear | Names | Cookie | Desktop -->
-        <TextView
-            android:id="@+id/action_clear"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_column="0"
-            android:layout_row="1"
-            android:layout_columnWeight="1"
-            android:gravity="center"
-            android:background="@drawable/shape_action"
-            android:minHeight="44dp"
-            android:text="@string/action_clear"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/action_names"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_column="1"
-            android:layout_row="1"
-            android:layout_columnWeight="1"
-            android:gravity="center"
-            android:background="@drawable/shape_action"
-            android:minHeight="44dp"
-            android:text="@string/action_names"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
@@ -93,26 +101,105 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_column="2"
-            android:layout_row="1"
+            android:layout_row="0"
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:minHeight="44dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:text="@string/action_cookie"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
+        <!-- Row 2: 2FA | Clear | Menu -->
         <TextView
-            android:id="@+id/action_desktop"
+            android:id="@+id/action_two_fa"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_column="3"
+            android:layout_column="0"
             android:layout_row="1"
             android:layout_columnWeight="1"
             android:gravity="center"
             android:background="@drawable/shape_action"
-            android:minHeight="44dp"
-            android:text="@string/action_desktop"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_two_fa"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/action_clear"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_column="1"
+            android:layout_row="1"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:background="@drawable/shape_action"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_clear"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/action_menu"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_column="2"
+            android:layout_row="1"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:background="@drawable/shape_action"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_menu"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <!-- Row 3: Names | Password | Get Number -->
+        <TextView
+            android:id="@+id/action_names"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_column="0"
+            android:layout_row="2"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:background="@drawable/shape_action"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_names"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/action_password"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_column="1"
+            android:layout_row="2"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:background="@drawable/shape_action"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_password"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/action_get_number"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_column="2"
+            android:layout_row="2"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:background="@drawable/shape_action"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/action_get_number"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
     </GridLayout>
@@ -124,7 +211,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="4dp">
+        android:padding="8dp">
 
         <ImageButton
             android:id="@+id/btn_back"
@@ -198,23 +285,17 @@
         android:layout_height="wrap_content"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
         android:background="@drawable/shape_status"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
 
-    <!-- SwipeRefreshLayout wrapping the WebView -->
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipe_refresh"
+    <!-- WebView: takes all remaining space below the status strip -->
+    <WebView
+        android:id="@+id/webview"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <WebView
-            android:id="@+id/webview"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+        android:layout_weight="1" />
 
 </LinearLayout>

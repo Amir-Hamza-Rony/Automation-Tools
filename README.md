@@ -12,8 +12,10 @@ Default home URL: `https://m.facebook.com`.
   (FB, Copy UID, Cookie, 2FA, Clear, Menu, Names, Password, Get Number).
 - Address bar with back, forward, home, URL input, Lite toggle and reload.
 - Single-line status strip (e.g. `• Cleared • Galaxy A34 5G (Chrome 133)`).
-- Race-free Clear flow: CookieManager async `removeAllCookies` → wipe WebStorage
-  (localStorage/sessionStorage) → cache → history → form data → UA rotation → reload home.
+- Race-free Clear flow: CookieManager async `removeAllCookies` (awaited) → `flush()` →
+  `WebStorage.deleteAllData()` → cache (`clearCache(true)`) → history (`clearHistory()`) →
+  form data → re-apply the locked UA (ProfileMode.FIXED_EDGE, zero rotation) → reload home
+  with the current Accept-Language.
 - Copy UID via ClipboardHelper + Toast; cookie parsing is pure Kotlin (no Android imports).
 - 2FA dialog with TOTP secret input and live 6-digit RFC 6238 codes; secrets stored with
   EncryptedSharedPreferences (security-crypto).
@@ -39,7 +41,7 @@ Default home URL: `https://m.facebook.com`.
 │       │   │   ├── state/BrowserUiState.kt
 │       │   │   ├── ui/components/{ControlGrid,AddressBar,StatusBanner}.kt
 │       │   │   ├── ui/web/{CustomWebViewClient,CustomChromeClient}.kt
-│       │   │   ├── session/{SessionCleaner,UserAgentPool,CookieParser}.kt
+│       │   │   ├── session/{UserAgentPool,CookieParser}.kt
 │       │   │   └── tools/{TotpGenerator,IdentityGenerator,FormInjector,SmsProviderClient}.kt
 │       │   └── infra/{ClipboardHelper,PrefsStore}.kt
 │       └── test/java/com/ronys/blacksky/
