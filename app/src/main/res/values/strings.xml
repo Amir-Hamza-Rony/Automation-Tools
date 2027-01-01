@@ -1,17 +1,11 @@
 <resources>
-    <string name="app_name">BLACK SKY</string>
-    <string name="brand_title">BLACK SKY</string>
-    <string name="badge_nexo_pro">NEXO PRO</string>
+    <string name="app_name">Rony</string>
+    <string name="brand_title">Rony</string>
 
-    <string name="action_fb">FB</string>
     <string name="action_copy_uid">Copy UID</string>
     <string name="action_cookie">Cookie</string>
-    <string name="action_two_fa">2FA</string>
     <string name="action_clear">Clear</string>
-    <string name="action_menu">Menu</string>
     <string name="action_names">Names</string>
-    <string name="action_password">Password</string>
-    <string name="action_get_number">Get Number</string>
     <string name="action_desktop">Desktop</string>
     <string name="action_desktop_on">Desktop: ON</string>
     <string name="action_desktop_off">Desktop: OFF</string>

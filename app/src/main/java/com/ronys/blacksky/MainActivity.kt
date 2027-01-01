@@ -173,16 +173,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun onAction(action: String) {
         when (action) {
-            "fb" -> navigateHome()
-            "home" -> navigateHome()
             "copy_uid" -> copyUid()
             "cookie" -> copyCookies()
-            "2fa" -> showTotpDialog()
             "clear" -> clearSession()
-            "menu" -> showMenu()
             "names" -> copyName()
-            "password" -> copyPassword()
-            "get_number" -> getNumber()
             "desktop" -> toggleDesktopMode()
         }
     }
