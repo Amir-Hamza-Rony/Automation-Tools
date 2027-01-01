@@ -67,6 +67,9 @@ class MainActivity : AppCompatActivity() {
     // Pending Clear fallback runnable (cancelled once the reset completes).
     private var clearFallback: Runnable? = null
 
+    // Timestamp of the last pull-to-refresh, for the refresh cooldown.
+    private var lastRefreshAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -101,6 +104,7 @@ class MainActivity : AppCompatActivity() {
 
         applyDesktopModeState()
         probeUserAgentData()
+        setupSwipeRefresh()
         loadUrlWithLanguage(DEFAULT_HOME_URL)
     }
 
@@ -147,6 +151,20 @@ class MainActivity : AppCompatActivity() {
     private fun loadUrlWithLanguage(url: String) {
         val headers = mapOf("Accept-Language" to acceptLanguageHeader())
         webView.loadUrl(url, headers)
+    }
+
+    /** Wires pull-to-refresh on the SwipeRefreshLayout wrapping the WebView. */
+    private fun setupSwipeRefresh() {
+        binding.swipeRefresh.setOnRefreshListener {
+            val now = System.currentTimeMillis()
+            if (now - lastRefreshAt < REFRESH_COOLDOWN_MS) return@setOnRefreshListener
+            lastRefreshAt = now
+            val currentUrl = webView.url
+            val target = if (currentUrl.isNullOrBlank()) DEFAULT_HOME_URL else currentUrl.toString()
+            applyLockedWebViewState()
+            loadUrlWithLanguage(target)
+        }
+        binding.swipeRefresh.setOnChildScrollUpCallback { parent, child -> webView.scrollY > 0 }
     }
 
     private fun setupWebViewClient() {
@@ -543,6 +561,7 @@ class MainActivity : AppCompatActivity() {
         private const val SMS_NUMBER_KEY = "sms_number"
         private const val CLEAR_DEBOUNCE_MS = 500L
         private const val CLEAR_FALLBACK_TIMEOUT_MS = 10_000L
+        private const val REFRESH_COOLDOWN_MS = 500L
         private const val DESKTOP_KEY = "desktop_mode"
     }
 }
