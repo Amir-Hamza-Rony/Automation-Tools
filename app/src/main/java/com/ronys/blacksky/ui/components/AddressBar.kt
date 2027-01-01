@@ -16,7 +16,14 @@ class AddressBar(
         binding.btnBack.setOnClickListener { webView.goBack() }
         binding.btnForward.setOnClickListener { webView.goForward() }
         binding.btnHome.setOnClickListener { onLoadUrl(DEFAULT_HOME_URL) }
-        binding.btnReload.setOnClickListener { webView.reload() }
+        binding.btnReload.setOnClickListener {
+            val currentUrl = webView.url
+            if (currentUrl.isNullOrBlank()) {
+                onLoadUrl(DEFAULT_HOME_URL)
+            } else {
+                onLoadUrl(currentUrl.toString())
+            }
+        }
 
         binding.btnLite.setOnClickListener {
             val newValue = !currentLite()

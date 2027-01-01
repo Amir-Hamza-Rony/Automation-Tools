@@ -92,7 +92,10 @@ class MainActivity : AppCompatActivity() {
 
         statusBanner = StatusBanner(binding.statusBanner)
         ControlGrid(binding) { action -> onAction(action) }
-        AddressBar(binding, webView, { isLite }, { enabled -> applyLite(enabled) }, { url -> loadUrlWithLanguage(url) })
+        AddressBar(binding, webView, { isLite }, { enabled -> applyLite(enabled) }, { url ->
+            applyLockedWebViewState()
+            loadUrlWithLanguage(url)
+        })
 
         observeViewModel()
 
@@ -122,6 +125,19 @@ class MainActivity : AppCompatActivity() {
     /** Applies the currently selected profile's User-Agent (locked profile, zero rotation). */
     private fun applyCurrentUserAgent() {
         webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
+    }
+
+    /**
+     * Applies the current Desktop mode viewport flags and the matching
+     * User-Agent (desktop UA when Desktop is on, locked FIXED_EDGE otherwise).
+     * Does not touch any UI.
+     */
+    private fun applyLockedWebViewState() {
+        webView.settings.useWideViewPort = isDesktop
+        webView.settings.loadWithOverviewMode = isDesktop
+        webView.settings.setUserAgentString(
+            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
+        )
     }
 
     /** The Accept-Language header value for WebView URL loads. */
@@ -460,13 +476,7 @@ class MainActivity : AppCompatActivity() {
         isDesktop = enabled
         prefsStore.setString(DESKTOP_KEY, enabled.toString())
         val currentUrl = webView.url
-        webView.settings.useWideViewPort = enabled
-        webView.settings.loadWithOverviewMode = enabled
-        if (enabled) {
-            webView.settings.setUserAgentString(UserAgentPool.desktopUserAgent())
-        } else {
-            applyCurrentUserAgent()
-        }
+        applyLockedWebViewState()
         binding.actionDesktop.text =
             if (enabled) getString(R.string.action_desktop_on) else getString(R.string.action_desktop_off)
         statusBanner.set(
@@ -480,13 +490,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyDesktopModeState() {
-        webView.settings.useWideViewPort = isDesktop
-        webView.settings.loadWithOverviewMode = isDesktop
-        if (isDesktop) {
-            webView.settings.setUserAgentString(UserAgentPool.desktopUserAgent())
-        } else {
-            applyCurrentUserAgent()
-        }
+        applyLockedWebViewState()
         binding.actionDesktop.text =
             if (isDesktop) getString(R.string.action_desktop_on) else getString(R.string.action_desktop_off)
         if (isDesktop) {
