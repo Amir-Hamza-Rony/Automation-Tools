@@ -61,6 +61,11 @@ class MainActivity : AppCompatActivity() {
     // Desktop mode (wide viewport / desktop UA).
     private var isDesktop = false
 
+    // Accept-Language for request/navigation state. WebSettings has no
+    // Accept-Language API on this platform, so the header is applied
+    // per request via loadUrl(url, headers).
+    private var currentAcceptLanguage: String = Locale.getDefault().toLanguageTag()
+
     // Handler used to schedule the Clear fallback timeout.
     private val uiHandler = Handler(Looper.getMainLooper())
 
@@ -120,35 +125,57 @@ class MainActivity : AppCompatActivity() {
         webView.settings.databaseEnabled = false
         webView.settings.setSaveFormData(false)
         webView.settings.setSavePassword(false)
-        webView.settings.useWideViewPort = false
-        webView.settings.loadWithOverviewMode = false
-        // Lock the session UA to the active fixed profile (until Clear).
-        applyCurrentUserAgent()
-    }
-
-    /** Applies the currently selected profile's User-Agent (locked profile, zero rotation). */
-    private fun applyCurrentUserAgent() {
-        webView.settings.setUserAgentString(UserAgentPool.currentUserAgent())
+        // Apply the locked WebView state for the current Desktop mode
+        // (viewport flags, coherent UA, zoom policy, Accept-Language sync).
+        applyLockedWebViewState()
     }
 
     /**
      * Applies the current Desktop mode viewport flags and the matching
-     * User-Agent (desktop UA when Desktop is on, locked FIXED_EDGE otherwise).
+     * User-Agent (desktop Edge UA when Desktop is on, locked FIXED_EDGE
+     * otherwise; Desktop OFF strictly preserves the locked profile UA,
+     * zero rotation). Also re-applies the zoom policy and keeps the
+     * Accept-Language synchronized.
      * Does not touch any UI.
      */
     private fun applyLockedWebViewState() {
         webView.settings.useWideViewPort = isDesktop
         webView.settings.loadWithOverviewMode = isDesktop
-        webView.settings.setUserAgentString(
-            if (isDesktop) UserAgentPool.desktopUserAgent() else UserAgentPool.currentUserAgent()
-        )
+        // Coherent UA for the active mode: the desktop Edge UA when
+        // Desktop is ON, the locked FIXED_EDGE UA (zero rotation) when
+        // Desktop is OFF.
+        webView.settings.setUserAgentString(UserAgentPool.userAgentFor(isDesktop))
+        // Re-apply the zoom policy so pinch / mouse-wheel zoom stays
+        // available (e.g. after language changes or page loads).
+        applyZoomSettings()
+        // Keep the Accept-Language in sync for request/navigation state.
+        syncAcceptLanguage()
+    }
+
+    /**
+     * Zoom policy: pinch and mouse-wheel/trackpad zoom are enabled,
+     * using the built-in (in-WebView) zoom controls only. displayZoomControls
+     * is false so no floating zoom buttons are shown over the UI.
+     */
+    private fun applyZoomSettings() {
+        webView.settings.setSupportZoom(true)
+        webView.settings.builtInZoomControls = true
+        webView.settings.displayZoomControls = false
     }
 
     /** The Accept-Language header value for WebView URL loads. */
-    private fun acceptLanguageHeader(): String = Locale.getDefault().toLanguageTag()
+    private fun acceptLanguageHeader(): String = currentAcceptLanguage
 
-    /** Loads a URL with the device locale as the Accept-Language header. */
+    /** Re-reads the device locale and syncs the Accept-Language. */
+    private fun syncAcceptLanguage() {
+        currentAcceptLanguage = Locale.getDefault().toLanguageTag()
+    }
+
+    /** Loads a URL with the current Accept-Language header. */
     private fun loadUrlWithLanguage(url: String) {
+        // Re-apply the locked state (viewport flags, UA and zoom policy)
+        // before loading, so the zoom settings are never lost.
+        applyLockedWebViewState()
         val headers = mapOf("Accept-Language" to acceptLanguageHeader())
         webView.loadUrl(url, headers)
     }
@@ -182,7 +209,10 @@ class MainActivity : AppCompatActivity() {
                     binding.btnForward.isEnabled = canGoForward
                 }
             },
-            isLite = { isLite }
+            isLite = { isLite },
+            // Re-apply the locked state (viewport flags, UA and zoom policy)
+            // after each page load so the settings survive language changes.
+            onPageFinished = { applyLockedWebViewState() }
         )
     }
 
@@ -355,8 +385,9 @@ class MainActivity : AppCompatActivity() {
             webView.clearHistory()
             // Clear app-level WebView form/session state.
             clearWebViewFormState()
-            // Re-apply the locked User-Agent (ProfileMode.FIXED_EDGE, zero rotation).
-            applyCurrentUserAgent()
+            // Re-apply the locked WebView state for the current mode
+            // (viewport flags, UA and zoom policy).
+            applyLockedWebViewState()
             val summary = clearedStatus()
             statusBanner.set(summary)
             viewModel.setStatusLine(summary)
@@ -432,7 +463,8 @@ class MainActivity : AppCompatActivity() {
         val viewport = "${webView.width}x${webView.height}"
         val density = resources.displayMetrics.density
         val diag = "UA_CHECK userAgent=$ua platform=$platform language=$language " +
-            "userAgentData=$userAgentData timezone=$timezone viewport=$viewport dpr=$density"
+            "userAgentData=$userAgentData timezone=$timezone viewport=$viewport dpr=$density " +
+            "desktopMode=$isDesktop"
         Log.d("UA_CHECK", diag)
         return diag
     }
@@ -505,6 +537,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             loadUrlWithLanguage(DEFAULT_HOME_URL)
         }
+        // Emit updated UA_CHECK diagnostics (includes desktopMode state).
+        logUaDiagnostics()
     }
 
     private fun applyDesktopModeState() {
@@ -514,6 +548,8 @@ class MainActivity : AppCompatActivity() {
         if (isDesktop) {
             statusBanner.set(getString(R.string.status_desktop_on))
         }
+        // Emit updated UA_CHECK diagnostics (includes desktopMode state).
+        logUaDiagnostics()
     }
 
     // ---------------------------------------------------------------------
@@ -536,8 +572,8 @@ class MainActivity : AppCompatActivity() {
         val model = Build.MODEL
         val ua = webView.settings.userAgentString
         val tag = when {
-            ua.contains("EdgA/") -> {
-                val version = Regex("EdgA/(\\d+)").find(ua)?.groupValues?.get(1) ?: "unknown"
+            ua.contains("Edg/") || ua.contains("EdgA/") -> {
+                val version = Regex("(?:EdgA|Edg)/(\\d+)").find(ua)?.groupValues?.get(1) ?: "unknown"
                 "Edge $version"
             }
             ua.contains("Windows") -> "Desktop"

@@ -26,8 +26,9 @@ object UserAgentPool {
         "Mozilla/5.0 (Linux; Android 6.0; Moto C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.0.0 Mobile Safari/537.36"
     )
 
-    // UA used when Desktop Mode is enabled.
-    private const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
+    // UA used when Desktop Mode is enabled: a coherent desktop Edge UA
+    // (Windows + Chrome + the Edg token; no Mobile token).
+    private const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36 Edg/133.0.0.0"
 
     // Fixed Edge Mobile UA (Android Microsoft Edge, EdgA/...).
     private const val FIXED_EDGE_USER_AGENT = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36 EdgA/133.0.0.0"
@@ -51,6 +52,14 @@ object UserAgentPool {
             }
         }
     }
+
+    /**
+     * Returns the UA that matches the given Desktop mode state:
+     * Desktop ON -> the desktop Edge UA; Desktop OFF -> the locked
+     * FIXED_EDGE profile UA (zero rotation).
+     */
+    fun userAgentFor(isDesktop: Boolean): String =
+        if (isDesktop) desktopUserAgent() else currentUserAgent()
 
     /**
      * Returns the next UA from the pool. Rotation is disabled in the

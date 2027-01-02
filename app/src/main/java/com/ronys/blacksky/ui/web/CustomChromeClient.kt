@@ -16,6 +16,12 @@ class CustomChromeClient(private val webView: WebView) : WebChromeClient() {
         popup.settings.javaScriptEnabled = view.settings.javaScriptEnabled
         popup.settings.loadsImagesAutomatically = view.settings.loadsImagesAutomatically
         popup.settings.cacheMode = view.settings.cacheMode
+        // Keep the popup on the same locked UA and zoom policy as the
+        // parent WebView (no stale/default UA leaking into popups).
+        popup.settings.setUserAgentString(view.settings.userAgentString)
+        popup.settings.setSupportZoom(view.settings.supportZoom())
+        popup.settings.setBuiltInZoomControls(view.settings.builtInZoomControls)
+        popup.settings.setDisplayZoomControls(view.settings.displayZoomControls)
         popup.webViewClient = view.webViewClient
         popup.webChromeClient = this
         popup.layoutParams = ViewGroup.LayoutParams(

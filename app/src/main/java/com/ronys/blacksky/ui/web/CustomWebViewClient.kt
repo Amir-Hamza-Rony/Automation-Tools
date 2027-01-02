@@ -14,7 +14,8 @@ interface WebEventSink {
 
 class CustomWebViewClient(
     private val events: WebEventSink,
-    private val isLite: () -> Boolean
+    private val isLite: () -> Boolean,
+    private val onPageFinished: () -> Unit = {}
 ) : WebViewClient() {
 
     override fun onPageStarted(view: WebView, url: String, bitmap: Bitmap?) {
@@ -23,6 +24,9 @@ class CustomWebViewClient(
 
     override fun onPageFinished(view: WebView, url: String) {
         events.onUrlChanged(url)
+        // Re-apply caller state (e.g. locked WebView settings/zoom policy)
+        // after each page load.
+        onPageFinished()
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
