@@ -75,6 +75,13 @@ class MainActivity : AppCompatActivity() {
     // Timestamp of the last pull-to-refresh, for the refresh cooldown.
     private var lastRefreshAt = 0L
 
+    // Tracks whether a pull-to-refresh reload is in progress, so a
+    // refresh already in progress does not queue a duplicate reload.
+    private var isRefreshLoadInProgress = false
+
+    // Safety fallback runnable for the swipe-refresh spinner.
+    private var swipeRefreshFallback: Runnable? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -111,6 +118,12 @@ class MainActivity : AppCompatActivity() {
         probeUserAgentData()
         setupSwipeRefresh()
         loadUrlWithLanguage(DEFAULT_HOME_URL)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Cancel the swipe-refresh spinner safety fallback.
+        cancelSwipeRefreshFallback()
     }
 
     // ---------------------------------------------------------------------
@@ -183,15 +196,58 @@ class MainActivity : AppCompatActivity() {
     /** Wires pull-to-refresh on the SwipeRefreshLayout wrapping the WebView. */
     private fun setupSwipeRefresh() {
         binding.swipeRefresh.setOnRefreshListener {
+            // A refresh already in progress must not queue a duplicate reload.
+            if (isRefreshLoadInProgress) return@setOnRefreshListener
             val now = System.currentTimeMillis()
             if (now - lastRefreshAt < REFRESH_COOLDOWN_MS) return@setOnRefreshListener
             lastRefreshAt = now
             val currentUrl = webView.url
             val target = if (currentUrl.isNullOrBlank()) DEFAULT_HOME_URL else currentUrl.toString()
+            // Mark the reload as in progress and arm the safety fallback
+            // that stops the spinner if the reload never finishes.
+            isRefreshLoadInProgress = true
+            scheduleSwipeRefreshSpinnerFallback()
+            binding.swipeRefresh.isRefreshing = true
             applyLockedWebViewState()
             loadUrlWithLanguage(target)
         }
         binding.swipeRefresh.setOnChildScrollUpCallback { parent, child -> webView.scrollY > 0 }
+    }
+
+    /** Cancels the swipe-refresh spinner safety fallback, if any. */
+    private fun cancelSwipeRefreshFallback() {
+        val f = swipeRefreshFallback
+        swipeRefreshFallback = null
+        if (f != null) uiHandler.removeCallbacks(f)
+    }
+
+    /**
+     * Schedules the safety fallback that stops the SwipeRefreshLayout
+     * spinner after [SWIPE_REFRESH_FALLBACK_TIMEOUT_MS] ms if the
+     * triggered reload never completes.
+     */
+    private fun scheduleSwipeRefreshSpinnerFallback() {
+        cancelSwipeRefreshFallback()
+        val f = Runnable {
+            runOnUiThread {
+                // Safety net: if the spinner is still refreshing, stop it.
+                if (binding.swipeRefresh.isRefreshing) {
+                    stopSwipeRefreshSpinner()
+                }
+            }
+        }
+        swipeRefreshFallback = f
+        uiHandler.postDelayed(f, SWIPE_REFRESH_FALLBACK_TIMEOUT_MS)
+    }
+
+    /**
+     * Stops the SwipeRefreshLayout spinner (e.g. after page loading
+     * completes) and cancels the safety fallback.
+     */
+    private fun stopSwipeRefreshSpinner() {
+        binding.swipeRefresh.isRefreshing = false
+        cancelSwipeRefreshFallback()
+        isRefreshLoadInProgress = false
     }
 
     private fun setupWebViewClient() {
@@ -211,8 +267,14 @@ class MainActivity : AppCompatActivity() {
             },
             isLite = { isLite },
             // Re-apply the locked state (viewport flags, UA and zoom policy)
-            // after each page load so the settings survive language changes.
-            onPageFinished = { applyLockedWebViewState() }
+            // after each page load so the settings survive language changes,
+            // and stop the pull-to-refresh spinner once the load finishes.
+            onPageFinished = {
+                applyLockedWebViewState()
+                stopSwipeRefreshSpinner()
+            },
+            // On load errors, also stop the pull-to-refresh spinner.
+            onPageError = { stopSwipeRefreshSpinner() }
         )
     }
 
@@ -598,6 +660,7 @@ class MainActivity : AppCompatActivity() {
         private const val CLEAR_DEBOUNCE_MS = 500L
         private const val CLEAR_FALLBACK_TIMEOUT_MS = 10_000L
         private const val REFRESH_COOLDOWN_MS = 500L
+        private const val SWIPE_REFRESH_FALLBACK_TIMEOUT_MS = 8000L
         private const val DESKTOP_KEY = "desktop_mode"
     }
 }

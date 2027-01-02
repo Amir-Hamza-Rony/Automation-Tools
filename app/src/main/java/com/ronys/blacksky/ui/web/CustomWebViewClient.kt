@@ -2,6 +2,7 @@ package com.ronys.blacksky.ui.web
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -15,7 +16,8 @@ interface WebEventSink {
 class CustomWebViewClient(
     private val events: WebEventSink,
     private val isLite: () -> Boolean,
-    private val onPageFinished: () -> Unit = {}
+    private val onPageFinished: () -> Unit = {},
+    private val onPageError: () -> Unit = {}
 ) : WebViewClient() {
 
     override fun onPageStarted(view: WebView, url: String, bitmap: Bitmap?) {
@@ -27,6 +29,12 @@ class CustomWebViewClient(
         // Re-apply caller state (e.g. locked WebView settings/zoom policy)
         // after each page load.
         onPageFinished()
+    }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        // A failed load means the pull-to-refresh spinner (if any) must
+        // not stay stuck.
+        onPageError()
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
